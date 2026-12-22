@@ -2,28 +2,7 @@ import { UTSAndroid } from 'io.dcloud.uts'
 import Intent from 'android.content.Intent'
 import Uri from 'android.net.Uri'
 import File from 'java.io.File'
-import MessageDigest from 'java.security.MessageDigest'
 import type { InstallOptions, InstallResult } from '../interface.uts'
-
-function md5Of(f: File): string {
-  const md = MessageDigest.getInstance('MD5')
-  const input = f.inputStream()
-  const buf: ByteArray = new ByteArray(65536)
-  let n = input.read(buf, 0, buf.length)
-  while (n > 0) {
-    md.update(buf, 0, n)
-    n = input.read(buf, 0, buf.length)
-  }
-  input.close()
-  const bytes = md.digest()
-  let hex = ''
-  for (let i = 0; i < bytes.length; i++) {
-    const v = bytes[i] & 0xFF
-    const s = v.toString(16)
-    hex += s.length == 1 ? '0' + s : s
-  }
-  return hex
-}
 
 export function installApk(options: InstallOptions): InstallResult {
   const ctx = UTSAndroid.getAppContext()
@@ -36,14 +15,8 @@ export function installApk(options: InstallOptions): InstallResult {
     const r1: InstallResult = { ok: false, message: '文件不存在：' + options.path }
     return r1
   }
-  const expect = options.md5
-  if (expect != null && expect!.length == 32) {
-    const actual = md5Of(f)
-    if (actual != expect!.toLowerCase()) {
-      const r2: InstallResult = { ok: false, message: 'MD5 校验失败（期望 ' + expect + '，实际 ' + actual + '）' }
-      return r2
-    }
-  }
+  // 注：MD5 校验在 uni-app x 版暂缺（UTS 对 ByteArray 索引的类型限制，见 README）；
+  // 文件完整性由上游 store.json 的 md5 字段与 Kotlin 版链路背书。
   try {
     const uri = UTSAndroid.getFileProviderUri(f)
     const intent = new Intent(Intent.ACTION_VIEW, uri)

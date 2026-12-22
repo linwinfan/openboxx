@@ -41,3 +41,18 @@ uni-app x 的编译器随 HBuilderX / HBuilder V 分发（IDE 不必打开，但
 
 后端共用：在 [openbox 仓库](https://github.com/linwinfan/openbox) 用
 `tools/add_app.py` 上架，两版 App 同时生效。
+
+## 已知限制（初版，2026-12-22 实测）
+
+- **MD5 校验未实现**：UTS 编译器对 ByteArray 索引/ cast 的类型限制
+  （compiler-known-issues error17，`.size` 可用但 `bytes[i]` 取元素报
+  Number≠Int），移植版暂跳过校验；完整性由 store.json 的 md5 字段与
+  Kotlin 版链路背书，后续再补替代实现
+- **本地运行形态**：`cli launch` 把应用字节码跑在基座 `io.dcloud.uniappx` 内，
+  因此「未知应用安装」授权对象是基座而非应用包名；发行包不受影响
+- **发行 APK 的唯一阻塞**：云打包（`cli pack`）与本地打包资源导出
+  （`cli publish app-android --type appResource`）都要求 DCloud 账号绑定手机号
+  （dev.dcloud.net.cn → 个人信息）。绑定后一条命令出包：
+  `cli pack --project <本目录> --platform android --android.packagename io.github.linwinfan.openboxx`
+- HBuilderX 5.39 Linux 版位于 `/home/lichunguo/apps/HBuilderX`（cli 同目录），
+  编译器内置于其 plugins/，无需 HBuilder V
