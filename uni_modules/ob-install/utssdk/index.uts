@@ -1,0 +1,12 @@
+// 非 Android 平台占位实现
+import type { InstallOptions, InstallResult } from './interface.uts'
+
+export function installApk(options: InstallOptions): InstallResult {
+  const r: InstallResult = { ok: false, message: 'ob-install 仅支持 Android' }
+  return r
+}
+
+export function openUrl(url: string): boolean {
+  console.log('openUrl(not supported): ' + url)
+  return false
+}

@@ -1,0 +1,22 @@
+{
+  "pages": [
+    {
+      "path": "pages/index/index",
+      "style": {
+        "navigationBarTitleText": "开源百宝箱"
+      }
+    },
+    {
+      "path": "pages/detail/detail",
+      "style": {
+        "navigationBarTitleText": "应用详情"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarBackgroundColor": "#00695C",
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "开源百宝箱",
+    "backgroundColor": "#FFFBF5"
+  }
+}

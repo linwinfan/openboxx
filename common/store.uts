@@ -1,0 +1,146 @@
+// 商店索引：模型、展示辅助、降级加载（网络 → 内置种子）。
+// 后端与 Kotlin 版共用：linwinfan/openbox 仓库的 store/store.json。
+import { SEED_JSON } from './seed.uts'
+
+export const STORE_URL =
+  'https://raw.githubusercontent.com/linwinfan/openbox/main/store/store.json'
+
+export type AppEntry = {
+  id: string | null
+  name: string | null
+  category: string | null
+  summary: string | null
+  description: string | null
+  license: string | null
+  source: string | null
+  homepage: string | null
+  pkg: string | null
+  versionName: string | null
+  minSdk: number | null
+  icon: string | null
+  apk: string | null
+  md5: string | null
+  size: number | null
+}
+
+export type StoreIndex = {
+  updatedAt: string | null
+  notice: string | null
+  categories: string[] | null
+  apps: AppEntry[] | null
+}
+
+export type LoadResult = {
+  index: StoreIndex | null
+  fromNetwork: boolean
+  error: string | null
+}
+
+export function storeDir(): string {
+  const idx = STORE_URL.lastIndexOf('/')
+  return idx > 0 ? STORE_URL.substring(0, idx) : ''
+}
+
+/** 图标相对路径 → 绝对 URL；空值返回 null */
+export function resolveIcon(icon: string | null): string | null {
+  if (icon == null || icon!.length == 0) return null
+  const raw = icon!
+  if (raw.startsWith('http://') || raw.startsWith('https://')) return raw
+  const dir = storeDir()
+  if (dir.length == 0) return null
+  return dir + '/' + (raw.startsWith('/') ? raw.substring(1) : raw)
+}
+
+export function appName(a: AppEntry): string {
+  if (a.name != null && a.name!.length > 0) return a.name!
+  if (a.id != null && a.id!.length > 0) return a.id!
+  return ''
+}
+
+export function stableId(a: AppEntry): string {
+  if (a.id != null && a.id!.length > 0) return a.id!
+  return appName(a)
+}
+
+export function versionText(a: AppEntry): string {
+  if (a.versionName == null || a.versionName!.length == 0) return ''
+  return 'v' + a.versionName!
+}
+
+export function humanSize(bytes: number | null): string {
+  if (bytes == null || bytes! <= 0) return ''
+  const n = bytes!
+  if (n >= 1073741824) return (n / 1073741824).toFixed(2) + ' GB'
+  if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB'
+  return (n / 1024).toFixed(1) + ' KB'
+}
+
+export function apiLabel(api: number | null): string {
+  if (api == null) return ''
+  const map: Map<number, string> = new Map<number, string>()
+  map.set(21, 'Android 5.0')
+  map.set(23, 'Android 6.0')
+  map.set(24, 'Android 7.0')
+  map.set(26, 'Android 8.0')
+  map.set(28, 'Android 9')
+  map.set(29, 'Android 10')
+  map.set(30, 'Android 11')
+  map.set(31, 'Android 12')
+  map.set(33, 'Android 13')
+  map.set(34, 'Android 14')
+  map.set(35, 'Android 15')
+  map.set(36, 'Android 16')
+  const hit = map.get(api!)
+  return hit != null ? hit! : 'API ' + api
+}
+
+/** 列表两列分块 */
+export function chunkPairs(list: AppEntry[]): AppEntry[][] {
+  const out: AppEntry[][] = []
+  let i = 0
+  while (i < list.length) {
+    const pair: AppEntry[] = []
+    pair.push(list[i])
+    if (i + 1 < list.length) pair.push(list[i + 1])
+    out.push(pair)
+    i += 2
+  }
+  return out
+}
+
+function fallback(reason: string, onDone: (r: LoadResult) => void): void {
+  const idx = JSON.parse<StoreIndex>(SEED_JSON)
+  const r: LoadResult = { index: idx, fromNetwork: false, error: reason }
+  onDone(r)
+}
+
+/** 网络拉取索引；失败回落内置种子（uni-app x 版不做本地缓存，保持精简） */
+export function loadStore(onDone: (r: LoadResult) => void): void {
+  uni.request({
+    url: STORE_URL,
+    timeout: 15000,
+    success: (res) => {
+      if (res.statusCode == 200) {
+        const d = res.data
+        let body = ''
+        if (typeof d == 'string') {
+          body = d as string
+        } else if (d != null) {
+          body = JSON.stringify(d)
+        }
+        if (body.length > 0) {
+          const idx = JSON.parse<StoreIndex>(body)
+          if (idx != null && idx.apps != null) {
+            const r: LoadResult = { index: idx, fromNetwork: true, error: null }
+            onDone(r)
+            return
+          }
+        }
+      }
+      fallback('HTTP ' + res.statusCode, onDone)
+    },
+    fail: (_err) => {
+      fallback('网络不可用', onDone)
+    }
+  })
+}

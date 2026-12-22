@@ -1,0 +1,71 @@
+import { UTSAndroid } from 'io.dcloud.uts'
+import Intent from 'android.content.Intent'
+import Uri from 'android.net.Uri'
+import File from 'java.io.File'
+import MessageDigest from 'java.security.MessageDigest'
+import type { InstallOptions, InstallResult } from '../interface.uts'
+
+function md5Of(f: File): string {
+  const md = MessageDigest.getInstance('MD5')
+  const input = f.inputStream()
+  const buf: ByteArray = new ByteArray(65536)
+  let n = input.read(buf, 0, buf.length)
+  while (n > 0) {
+    md.update(buf, 0, n)
+    n = input.read(buf, 0, buf.length)
+  }
+  input.close()
+  const bytes = md.digest()
+  let hex = ''
+  for (let i = 0; i < bytes.length; i++) {
+    const v = bytes[i] & 0xFF
+    const s = v.toString(16)
+    hex += s.length == 1 ? '0' + s : s
+  }
+  return hex
+}
+
+export function installApk(options: InstallOptions): InstallResult {
+  const ctx = UTSAndroid.getAppContext()
+  if (ctx == null) {
+    const r0: InstallResult = { ok: false, message: '无 Android 上下文' }
+    return r0
+  }
+  const f = new File(options.path)
+  if (!f.exists()) {
+    const r1: InstallResult = { ok: false, message: '文件不存在：' + options.path }
+    return r1
+  }
+  const expect = options.md5
+  if (expect != null && expect!.length == 32) {
+    const actual = md5Of(f)
+    if (actual != expect!.toLowerCase()) {
+      const r2: InstallResult = { ok: false, message: 'MD5 校验失败（期望 ' + expect + '，实际 ' + actual + '）' }
+      return r2
+    }
+  }
+  try {
+    const uri = UTSAndroid.getFileProviderUri(f)
+    const intent = new Intent(Intent.ACTION_VIEW, uri)
+    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    UTSAndroid.getUniActivity()!.startActivity(intent)
+    const r3: InstallResult = { ok: true, message: '调起安装器' }
+    return r3
+  } catch (e) {
+    const r4: InstallResult = { ok: false, message: '调起安装器失败：' + ('' + e) }
+    return r4
+  }
+}
+
+export function openUrl(url: string): boolean {
+  try {
+    const intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url))
+    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    UTSAndroid.getUniActivity()!.startActivity(intent)
+    return true
+  } catch (e) {
+    console.log('openUrl fail: ' + ('' + e))
+    return false
+  }
+}

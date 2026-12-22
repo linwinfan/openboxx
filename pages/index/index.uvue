@@ -1,0 +1,269 @@
+<template>
+  <view class="page">
+    <view class="topbar">
+      <text class="title">开源百宝箱</text>
+      <text class="refresh" @click="reload">刷新</text>
+    </view>
+    <text v-if="offlineTag.length > 0" class="offline">{{ offlineTag }}</text>
+    <text v-if="notice.length > 0" class="notice">{{ notice }}</text>
+    <view class="searchrow">
+      <input class="search" v-model="query" placeholder="搜索应用名称…" />
+    </view>
+    <scroll-view class="chips" direction="horizontal" :show-scrollbar="false">
+      <view class="chipsInner">
+        <text class="chip" :class="category.length == 0 ? 'chipOn' : 'chipOff'" @click="pickCategory('')">全部</text>
+        <text v-for="(c, i) in categories" :key="i" class="chip" :class="category == c ? 'chipOn' : 'chipOff'" @click="pickCategory(c)">{{ c }}</text>
+      </view>
+    </scroll-view>
+    <scroll-view v-if="rows.length > 0" class="list">
+      <view v-for="(pair, pi) in rows" :key="pi" class="row">
+        <view v-for="(app, ai) in pair" :key="ai" class="card" @click="open(app)">
+          <image v-if="iconOf(app).length > 0" class="icon" :src="iconOf(app)" mode="aspectFill"></image>
+          <view v-else class="icon iconFallback">
+            <text class="iconFallbackText">{{ appName(app).substring(0, 1) }}</text>
+          </view>
+          <text class="name">{{ appName(app) }}</text>
+          <text class="ver">{{ versionText(app) }}</text>
+        </view>
+        <view v-if="pair.length < 2" class="card ghost"></view>
+      </view>
+    </scroll-view>
+    <view v-else class="empty">
+      <text class="emptyText">{{ emptyText }}</text>
+      <text v-if="errMsg.length > 0" class="retry" @click="reload">重试</text>
+    </view>
+  </view>
+</template>
+
+<script setup lang="uts">
+import { ref, computed } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
+import {
+  loadStore,
+  appName,
+  versionText,
+  resolveIcon,
+  chunkPairs,
+  stableId
+} from '@/common/store.uts'
+import type { AppEntry } from '@/common/store.uts'
+
+const apps = ref<AppEntry[]>([])
+const categories = ref<string[]>([])
+const notice = ref('')
+const offlineTag = ref('')
+const query = ref('')
+const category = ref('')
+const loading = ref(true)
+const errMsg = ref('')
+
+const filtered = computed<AppEntry[]>(() => {
+  const q = query.value.trim().toLowerCase()
+  const cat = category.value
+  const out: AppEntry[] = []
+  const list = apps.value
+  for (let i = 0; i < list.length; i++) {
+    const a = list[i]
+    if (cat.length > 0) {
+      if (a.category == null || a.category != cat) continue
+    }
+    if (q.length > 0) {
+      const name = appName(a).toLowerCase()
+      const sum = a.summary != null ? a.summary!.toLowerCase() : ''
+      if (name.indexOf(q) < 0 && sum.indexOf(q) < 0) continue
+    }
+    out.push(a)
+  }
+  return out
+})
+
+const rows = computed<AppEntry[][]>(() => chunkPairs(filtered.value))
+
+const emptyText = computed<string>(() => {
+  if (loading.value) return '正在加载应用列表…'
+  if (errMsg.value.length > 0) return errMsg.value
+  return apps.value.length == 0 ? '商店索引为空' : '没有匹配的应用'
+})
+
+function iconOf(a: AppEntry): string {
+  const url = resolveIcon(a.icon)
+  return url != null ? url! : ''
+}
+
+function pickCategory(c: string): void {
+  category.value = category.value == c ? '' : c
+}
+
+function open(a: AppEntry): void {
+  uni.setStorageSync('ob_sel_id', stableId(a))
+  uni.navigateTo({ url: '/pages/detail/detail' })
+}
+
+function reload(): void {
+  loading.value = true
+  errMsg.value = ''
+  loadStore((r) => {
+    const idx = r.index
+    if (idx != null) {
+      apps.value = idx.apps != null ? idx.apps! : []
+      categories.value = idx.categories != null ? idx.categories! : []
+      notice.value = idx.notice != null ? idx.notice! : ''
+      offlineTag.value = r.fromNetwork ? '' : '离线种子清单'
+      errMsg.value = r.error != null ? r.error! : ''
+    } else {
+      apps.value = []
+      categories.value = []
+      errMsg.value = r.error != null ? r.error! : '加载失败'
+    }
+    loading.value = false
+  })
+}
+
+onLoad(() => {
+  reload()
+})
+</script>
+
+<style>
+.page {
+  display: flex;
+  flex-direction: column;
+  background-color: #FFFBF5;
+}
+.topbar {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background-color: #00695C;
+}
+.title {
+  color: #FFFFFF;
+  font-size: 20px;
+  font-weight: bold;
+}
+.refresh {
+  color: #B2DFDB;
+  font-size: 14px;
+}
+.offline {
+  color: #6D4C41;
+  font-size: 12px;
+  padding: 4px 16px;
+  background-color: #D7C0B8;
+}
+.notice {
+  color: #261A14;
+  font-size: 12px;
+  padding: 8px 16px;
+  background-color: #D7C0B8;
+}
+.searchrow {
+  padding: 8px 16px;
+}
+.search {
+  flex: 1;
+  height: 40px;
+  background-color: #FFFFFF;
+  border-width: 1px;
+  border-color: #7E766E;
+  border-radius: 8px;
+  padding: 0 12px;
+  font-size: 14px;
+  color: #1C1B1A;
+}
+.chips {
+  height: 44px;
+  padding: 0 12px;
+}
+.chipsInner {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.chip {
+  margin-right: 8px;
+  padding: 6px 14px;
+  border-radius: 16px;
+  font-size: 13px;
+  border-width: 1px;
+}
+.chipOn {
+  background-color: #D7C0B8;
+  color: #261A14;
+  border-color: #D7C0B8;
+}
+.chipOff {
+  background-color: #FFFFFF;
+  color: #4C453E;
+  border-color: #7E766E;
+}
+.list {
+  flex: 1;
+}
+.row {
+  display: flex;
+  flex-direction: row;
+  padding: 4px 12px;
+}
+.card {
+  flex: 1;
+  margin: 4px;
+  padding: 14px 6px;
+  background-color: #EDE7E0;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.ghost {
+  background-color: transparent;
+}
+.icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 26px;
+}
+.iconFallback {
+  background-color: #00695C;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.iconFallbackText {
+  color: #FFFFFF;
+  font-size: 24px;
+  font-weight: bold;
+}
+.name {
+  margin-top: 8px;
+  font-size: 14px;
+  color: #1C1B1A;
+  text-align: center;
+}
+.ver {
+  margin-top: 2px;
+  font-size: 11px;
+  color: #4C453E;
+}
+.empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.emptyText {
+  font-size: 14px;
+  color: #4C453E;
+}
+.retry {
+  margin-top: 12px;
+  padding: 8px 24px;
+  background-color: #00695C;
+  color: #FFFFFF;
+  border-radius: 8px;
+  font-size: 14px;
+}
+</style>

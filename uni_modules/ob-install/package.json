@@ -1,0 +1,13 @@
+{
+  "id": "ob-install",
+  "name": "ob-install",
+  "version": "1.0.0",
+  "description": "开源百宝箱：APK MD5 校验 + 调起系统安装器 + 打开外链（Android）",
+  "uni_modules": {
+    "platform": [
+      "app-android"
+    ]
+  },
+  "author": "linwinfan",
+  "license": "MIT"
+}

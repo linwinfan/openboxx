@@ -1,0 +1,19 @@
+/** ob-install 插件接口：APK 安装与外链打开 */
+
+export type InstallOptions = {
+  /** 已下载完成的 APK 文件路径（uni.downloadFile 的 tempFilePath） */
+  path: string
+  /** 可选 MD5（小写十六进制）；非空时下载文件先校验，不符则拒绝安装 */
+  md5: string | null
+}
+
+export type InstallResult = {
+  ok: boolean
+  message: string
+}
+
+/** 校验（可选）并调起系统安装器 */
+export declare function installApk(options: InstallOptions): InstallResult
+
+/** 用系统浏览器打开链接 */
+export declare function openUrl(url: string): boolean

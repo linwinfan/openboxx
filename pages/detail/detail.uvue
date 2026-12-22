@@ -1,0 +1,280 @@
+<template>
+  <view class="page" v-if="cName.length > 0">
+    <view class="head">
+      <image v-if="cIcon.length > 0" class="icon" :src="cIcon" mode="aspectFill"></image>
+      <view v-else class="icon iconFallback">
+        <text class="iconFallbackText">{{ cName.substring(0, 1) }}</text>
+      </view>
+      <view class="headText">
+        <text class="name">{{ cName }}</text>
+        <view class="meta">
+          <text v-if="cCat.length > 0" class="cat">{{ cCat }}</text>
+          <text v-if="cVer.length > 0" class="ver">{{ cVer }}</text>
+        </view>
+      </view>
+    </view>
+    <text v-if="cSummary.length > 0" class="summary">{{ cSummary }}</text>
+    <text v-if="cDesc.length > 0" class="desc">{{ cDesc }}</text>
+    <view class="info">
+      <text v-if="cLicense.length > 0" class="line">许可证：{{ cLicense }}</text>
+      <text v-if="cSize.length > 0" class="line">大小：{{ cSize }}</text>
+      <text v-if="cApi.length > 0" class="line">最低系统：{{ cApi }}</text>
+    </view>
+    <view class="btn" @click="doDownload">
+      <text class="btnText">{{ btnText }}</text>
+    </view>
+    <text v-if="doneMsg.length > 0" class="done">{{ doneMsg }}</text>
+    <view v-if="cSource.length > 0" class="btnSecondary" @click="openSource">
+      <text class="btnText2">源码仓库</text>
+    </view>
+    <view v-if="cHome.length > 0" class="btnSecondary" @click="openHome">
+      <text class="btnText2">应用主页</text>
+    </view>
+  </view>
+  <view class="page" v-else>
+    <text class="summary">{{ errMsg.length > 0 ? errMsg : '加载中…' }}</text>
+  </view>
+</template>
+
+<script setup lang="uts">
+import { ref, computed } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
+import {
+  loadStore,
+  appName,
+  versionText,
+  humanSize,
+  apiLabel,
+  resolveIcon,
+  stableId
+} from '@/common/store.uts'
+import { installApk, openUrl } from '@/uni_modules/ob-install'
+import type { AppEntry } from '@/common/store.uts'
+
+const app = ref<AppEntry | null>(null)
+const errMsg = ref('')
+const busy = ref(false)
+const doneMsg = ref('')
+
+const cName = computed<string>(() => {
+  const a = app.value
+  return a != null ? appName(a) : ''
+})
+const cCat = computed<string>(() => {
+  const a = app.value
+  return a != null && a.category != null ? a.category! : ''
+})
+const cVer = computed<string>(() => {
+  const a = app.value
+  return a != null ? versionText(a) : ''
+})
+const cIcon = computed<string>(() => {
+  const a = app.value
+  if (a == null) return ''
+  const url = resolveIcon(a.icon)
+  return url != null ? url! : ''
+})
+const cSummary = computed<string>(() => {
+  const a = app.value
+  return a != null && a.summary != null ? a.summary! : ''
+})
+const cDesc = computed<string>(() => {
+  const a = app.value
+  return a != null && a.description != null ? a.description! : ''
+})
+const cLicense = computed<string>(() => {
+  const a = app.value
+  return a != null && a.license != null ? a.license! : ''
+})
+const cSize = computed<string>(() => {
+  const a = app.value
+  return a != null ? humanSize(a.size) : ''
+})
+const cApi = computed<string>(() => {
+  const a = app.value
+  return a != null ? apiLabel(a.minSdk) : ''
+})
+const cSource = computed<string>(() => {
+  const a = app.value
+  return a != null && a.source != null ? a.source! : ''
+})
+const cHome = computed<string>(() => {
+  const a = app.value
+  return a != null && a.homepage != null ? a.homepage! : ''
+})
+const btnText = computed<string>(() => {
+  if (busy.value) return '下载中…'
+  return '下载'
+})
+
+onLoad(() => {
+  const sel = uni.getStorageSync('ob_sel_id')
+  const id = sel != null ? sel as string : ''
+  loadStore((r) => {
+    const idx = r.index
+    if (idx == null || idx.apps == null) {
+      errMsg.value = r.error != null ? r.error! : '索引加载失败'
+      return
+    }
+    const list = idx.apps!
+    for (let i = 0; i < list.length; i++) {
+      if (stableId(list[i]) == id) {
+        app.value = list[i]
+        return
+      }
+    }
+    errMsg.value = '未找到应用：' + id
+  })
+})
+
+function doDownload(): void {
+  const a = app.value
+  if (a == null || busy.value) return
+  const apkUrl = a.apk
+  if (apkUrl == null || apkUrl!.length == 0) {
+    doneMsg.value = '该应用缺少下载地址'
+    return
+  }
+  busy.value = true
+  doneMsg.value = ''
+  uni.downloadFile({
+    url: apkUrl!,
+    success: (res) => {
+      busy.value = false
+      const path = res.tempFilePath != null ? res.tempFilePath! : ''
+      const md5 = a.md5
+      if (path.length == 0) {
+        doneMsg.value = '下载失败：无临时文件'
+        return
+      }
+      const r = installApk({ path: path, md5: md5 })
+      if (r.ok) {
+        doneMsg.value = '下载完成，已通过校验，调起安装器'
+      } else {
+        doneMsg.value = r.message
+      }
+    },
+    fail: (_e) => {
+      busy.value = false
+      doneMsg.value = '下载失败，请重试'
+    }
+  })
+}
+
+function openSource(): void {
+  const a = app.value
+  if (a != null && a.source != null) openUrl(a.source!)
+}
+
+function openHome(): void {
+  const a = app.value
+  if (a != null && a.homepage != null) openUrl(a.homepage!)
+}
+</script>
+
+<style>
+.page {
+  display: flex;
+  flex-direction: column;
+  background-color: #FFFBF5;
+  padding: 16px;
+}
+.head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 32px;
+}
+.iconFallback {
+  background-color: #00695C;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.iconFallbackText {
+  color: #FFFFFF;
+  font-size: 30px;
+  font-weight: bold;
+}
+.headText {
+  margin-left: 14px;
+  display: flex;
+  flex-direction: column;
+}
+.name {
+  font-size: 20px;
+  font-weight: bold;
+  color: #1C1B1A;
+}
+.meta {
+  margin-top: 4px;
+  display: flex;
+  flex-direction: row;
+}
+.cat {
+  font-size: 12px;
+  color: #00695C;
+  margin-right: 8px;
+}
+.ver {
+  font-size: 12px;
+  color: #4C453E;
+}
+.summary {
+  margin-top: 14px;
+  font-size: 15px;
+  color: #1C1B1A;
+}
+.desc {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #4C453E;
+}
+.info {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+}
+.line {
+  font-size: 13px;
+  color: #4C453E;
+  margin-top: 4px;
+}
+.btn {
+  margin-top: 20px;
+  height: 46px;
+  background-color: #00695C;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.btnText {
+  color: #FFFFFF;
+  font-size: 16px;
+}
+.done {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #4C453E;
+  text-align: center;
+}
+.btnSecondary {
+  margin-top: 10px;
+  height: 42px;
+  border-width: 1px;
+  border-color: #00695C;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.btnText2 {
+  color: #00695C;
+  font-size: 14px;
+}
+</style>

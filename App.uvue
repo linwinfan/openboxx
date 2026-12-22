@@ -1,0 +1,16 @@
+<script>
+export default {
+  onLaunch: function () {
+    console.log('开源百宝箱 App Launch')
+  },
+  onShow: function () {
+    console.log('开源百宝箱 App Show')
+  },
+  onHide: function () {
+    console.log('开源百宝箱 App Hide')
+  }
+}
+</script>
+
+<style>
+</style>

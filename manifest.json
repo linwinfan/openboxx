@@ -1,0 +1,22 @@
+{
+  "name": "开源百宝箱",
+  "appid": "",
+  "description": "聚合优质开源免费 Android 应用，一键下载并安装；仓库即后端，无需服务器。",
+  "versionName": "0.1.0",
+  "versionCode": "1",
+  "uni-app-x": {
+    "vapor": true,
+    "styleIsolationVersion": "2"
+  },
+  "app": {
+    "distribute": {
+      "android": {
+        "packagename": "io.github.linwinfan.openboxx",
+        "minSdkVersion": 23,
+        "permissions": [
+          "android.permission.INTERNET"
+        ]
+      }
+    }
+  }
+}
