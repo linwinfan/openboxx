@@ -1,22 +1,55 @@
 {
-  "name": "开源百宝箱",
-  "appid": "",
-  "description": "聚合优质开源免费 Android 应用，一键下载并安装；仓库即后端，无需服务器。",
-  "versionName": "0.1.0",
-  "versionCode": "1",
-  "uni-app-x": {
-    "vapor": true,
-    "styleIsolationVersion": "2"
-  },
-  "app": {
-    "distribute": {
-      "android": {
-        "packagename": "io.github.linwinfan.openboxx",
-        "minSdkVersion": 23,
-        "permissions": [
-          "android.permission.INTERNET"
-        ]
-      }
-    }
-  }
+	"name": "开源百宝箱",
+	"appid": "__UNI__F19FA50",
+	"description": "聚合优质开源免费 Android 应用，一键下载并安装；仓库即后端，无需服务器。",
+	"versionName": "0.1.0",
+	"versionCode": "1",
+	"uni-app-x": {
+		"vapor": true,
+		"styleIsolationVersion": "2",
+		"vapor-render-target": "bytecode",
+		"vapor-default-script-lang": "ts"
+	},
+	"app": {
+		"distribute": {
+			"android": {
+				"packagename": "io.github.linwinfan.openboxx",
+				"minSdkVersion": 23,
+				"abiFilters": [
+					"arm64-v8a",
+					"x86_64"
+				],
+				"permissions": [
+					"<uses-permission android:name=\"android.permission.INTERNET\"/>",
+					"<uses-permission android:name=\"android.permission.REQUEST_INSTALL_PACKAGES\"/>"
+				]
+			}
+		}
+	},
+	"app-android": {
+		"distribute": {
+			"packagename": "io.github.linwinfan.openboxx",
+			"minSdkVersion": 23,
+			"abiFilters": [
+				"arm64-v8a",
+				"x86_64"
+			],
+			"permissions": [
+				"<uses-permission android:name=\"android.permission.INTERNET\"/>",
+				"<uses-permission android:name=\"android.permission.REQUEST_INSTALL_PACKAGES\"/>"
+			],
+			"modules": {},
+			"icons": {},
+			"splashScreens": {
+				"default": {}
+			}
+		}
+	},
+	"app-ios": {
+		"distribute": {
+			"modules": {},
+			"icons": {},
+			"splashScreens": {}
+		}
+	}
 }
